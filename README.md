@@ -4,9 +4,9 @@
 
 ![版本](https://img.shields.io/badge/版本-v2.1.10-blue) ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare&logoColor=white) ![Workers KV](https://img.shields.io/badge/Storage-Workers_KV-F38020) ![Pages Functions](https://img.shields.io/badge/Backend-Pages_Functions-orange) ![JavaScript](https://img.shields.io/badge/JavaScript-单文件前端-F7DF1E?logo=javascript&logoColor=black) ![Free](https://img.shields.io/badge/费用-免费额度-3fb950)
 
-**[下载最新版](https://github.com/YiMing918/ym-nav/releases/latest) · [博客教程](https://bk.ymaym.top/post/ym-nav-guide) · [在线演示](https://nav.yma.gn0.cc) · [视频教程](https://youtu.be/5yOMAUuX3us)**
+**[下载最新版](https://github.com/YiMing918/ym-nav/releases/latest) · [视频教程](https://youtu.be/-af0mZWAH4w) · [在线演示](https://nav.ymblog.cc.cd) · [视频教程](https://youtu.be/5yOMAUuX3us)**
 
-> 本项目为个人自用而作：作者自己在用的站放的是真实收藏，不公开；另备了一个只放示例数据的 **[演示站](https://nav.yma.gn0.cc)**，可以随便点着看效果。
+> 本项目为个人自用而作：作者自己在用的站放的是真实收藏，不公开；另备了一个只放示例数据的 **[演示站](https://nav.ymblog.cc.cd)**，可以随便点着看效果。
 > 也可以看下方「效果预览」的截图，或按本文的部署章节一步步搭一个自己的——全文按完全没用过 Cloudflare / GitHub 的新手写的，每一步都拆到点哪个按钮、填什么。
 
 适合谁、不适合谁，先说在前头：
@@ -155,7 +155,7 @@
 
 ### 真实截图（演示站）
 
-上面是渲染图，下面是演示站的真实界面截图（站里放的全是示例数据）。演示站地址：[https://nav.yma.gn0.cc](https://nav.yma.gn0.cc)，可以随便点着体验。
+上面是渲染图，下面是演示站的真实界面截图（站里放的全是示例数据）。演示站地址：[https://nav.ymblog.cc.cd](https://nav.ymblog.cc.cd)，可以随便点着体验。
 
 | 桌面首页（带「常去」区） | 登录后的首页（底部是管理栏） |
 | --- | --- |
@@ -1031,7 +1031,7 @@ KV 内部 key 一览：
 不会自动跨仓库流动。Cloudflare 只自动部署它连接着的那个仓库：Fork 用户先在自己的 Fork 点一次 **Sync fork**（或按「升级版本」一节开启全自动同步），同步完成、你的仓库有了新提交，Cloudflare 才会自动部署。如果是仓库作者本人部署（连的就是自己的仓库），推送即自动部署，没有这一步。
 
 **有没有在线演示？**
-有：[https://nav.yma.gn0.cc](https://nav.yma.gn0.cc) 是只放示例数据的演示站，可以随便点。作者自己在用的站里是真实收藏，那些是个人数据，不公开。想自己搭一个，按部署章节来，只要几分钟。
+有：[https://nav.ymblog.cc.cd](https://nav.ymblog.cc.cd) 是只放示例数据的演示站，可以随便点。作者自己在用的站里是真实收藏，那些是个人数据，不公开。想自己搭一个，按部署章节来，只要几分钟。
 
 ---
 ## 出事了怎么办（丢了 / 坏了 / 删了）
