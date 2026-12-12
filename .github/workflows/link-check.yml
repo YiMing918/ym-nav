@@ -3,7 +3,7 @@ name: link-check
 # 每周自动测活（周二 09:10 北京时间）：拉公开端配置逐条探活，
 # 有明确失效（404/410）就开 issue 留痕（同标题已有 open issue 不重复开）。
 # 只测公开链接（私密不下发）；绝不自动删链接，处置归站长。
-# 站点地址读仓库变量 NAV_SITE_URL，没配就跳过并在日志说明。
+# 站点地址读仓库 Secret NAV_SITE_URL（地址不进公开仓），没配就跳过并在日志说明。
 on:
   schedule:
     - cron: '10 1 * * 2'
@@ -28,7 +28,7 @@ jobs:
       - name: 自动测活（公开链接）
         id: probe
         env:
-          NAV_SITE_URL: ${{ vars.NAV_SITE_URL }}
+          NAV_SITE_URL: ${{ secrets.NAV_SITE_URL }}
         run: |
           set +e
           node scripts/link-check.mjs > /tmp/link-check.md 2>&1

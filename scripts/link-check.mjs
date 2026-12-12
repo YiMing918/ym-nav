@@ -7,7 +7,7 @@
 // 仍靠后台一键测活（登录后全量）。绝不自动删链接：删收藏是站长的事，
 // 自动化只负责发现+留痕。
 const base = (process.env.NAV_SITE_URL || '').replace(/\/+$/, '');
-if (!base) { console.log('未配置仓库变量 NAV_SITE_URL，跳过自动测活。'); process.exit(0); }
+if (!base) { console.log('未配置仓库 Secret NAV_SITE_URL，跳过自动测活。'); process.exit(0); }
 
 const cfgRes = await fetch(base + '/api/config', { headers: { 'user-agent': 'ym-nav-link-check/1.0' } });
 if (!cfgRes.ok) { console.error(`拉取公开配置失败 HTTP ${cfgRes.status}`); process.exit(1); }
