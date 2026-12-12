@@ -41,3 +41,5 @@ jobs:
       - name: run tests
         run: |
           for f in tests/*.mjs; do node "$f" || exit 1; done
+      - name: 性能预算守卫（数据体积/图标请求数，见 docs/PERFORMANCE.md）
+        run: node scripts/perf-budget.mjs

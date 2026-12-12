@@ -2,7 +2,7 @@
 
 一个为自己使用习惯写的个人网址导航站：界面清爽、后台顺手、数据完全归自己。基于 **Cloudflare Pages + Pages Functions + Workers KV** 构建，全部运行在免费额度内，无需服务器、无需数据库。
 
-![版本](https://img.shields.io/badge/版本-v2.1.10-blue) ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare&logoColor=white) ![Workers KV](https://img.shields.io/badge/Storage-Workers_KV-F38020) ![Pages Functions](https://img.shields.io/badge/Backend-Pages_Functions-orange) ![JavaScript](https://img.shields.io/badge/JavaScript-单文件前端-F7DF1E?logo=javascript&logoColor=black) ![Free](https://img.shields.io/badge/费用-免费额度-3fb950)
+![版本](https://img.shields.io/badge/版本-v2.2.0-blue) ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare&logoColor=white) ![Workers KV](https://img.shields.io/badge/Storage-Workers_KV-F38020) ![Pages Functions](https://img.shields.io/badge/Backend-Pages_Functions-orange) ![JavaScript](https://img.shields.io/badge/JavaScript-单文件前端-F7DF1E?logo=javascript&logoColor=black) ![Free](https://img.shields.io/badge/费用-免费额度-3fb950)
 
 **[下载最新版](https://github.com/YiMing918/ym-nav/releases/latest) · [视频教程](https://youtu.be/-af0mZWAH4w) · [在线演示](https://nav.ymblog.cc.cd)**
 
@@ -63,7 +63,8 @@
 | 网站图标自动抓取 | 没设图标的网站，服务端自动去对方站里取它自己的图标并缓存，取不到显示首字头像 |
 | 真后台（服务端鉴权） | 双击首页大标题进登录；密码以哈希存 KV，写数据接口一律校验会话 |
 | 隐私可见性 | 整个分类或单个链接可设「仅登录可见」，未登录时接口根本不下发这些数据 |
-| 一键测活 | 后台「工具」里一键检测全部收藏是否可达，结果分正常 / 疑似失效 / 无法判定 |
+| 一键测活 | 后台「工具」里一键检测全部收藏是否可达，结果分正常 / 疑似失效 / 无法判定；另有每周自动测活（Actions 定时测公开链接，失效开 issue 留痕，不自动删） |
+| 性能预算契约 | 数据体积/图标请求数写成预算由 CI 守卫（`docs/PERFORMANCE.md`），超标不发布，防越加越慢 |
 | 数据导入导出 | JSON 整体备份恢复；CSV 导入导出；Edge / Chrome 书签 HTML 同步合并（只加新站、自动去重） |
 | 收藏小工具 | 书签小工具（bookmarklet）在任何网页一键收藏当前页；也支持 `/?add=网址` 快速收藏 |
 
@@ -1296,6 +1297,12 @@ KV 内部 key 一览：
 
 
 ## 📝 更新日志
+### v2.2.0 · 2026-12-12
+- **性能预算契约（借 CF-Navs 思路）**：新增 `scripts/perf-budget.mjs` + `docs/PERFORMANCE.md`，CI 每次必跑——按 60 分类/400 链接合成规模守管理端/公开端数据体积、gzip 体积、图标请求数与单文件前端体积，超预算 CI 红、promote 不发布。真实配置含私密数据不进仓，故用合成规模测算（口径与上调规矩写在 PERFORMANCE.md）。
+- **图标请求按主机去重**：图标地址只带主机根地址，同主机多链接共用一个请求与浏览器 7 天缓存（服务端本就按主机缓存）；现行公开端 289 条无图标链接去重为 259 个主机请求。图标缓存维持 HTTP+KV 双层，不叠 IndexedDB（理由见 PERFORMANCE.md）。
+- **每周自动测活**：Actions 定时（周二）拉公开端链接逐条探活，明确失效（404/410）自动开 issue 留痕，绝不自动删收藏；私密链接不下发、仍靠后台一键测活。站点地址读仓库变量 `NAV_SITE_URL`，没配自动跳过。
+- **自动升级失败/大版本留痕**：每周试升级失败自动开 issue；依赖跨大版本不自动升、开 issue 待评估，不静默过期。
+
 ### v2.1.10 · 2026-11-27
 修外部搜索点了没反应：在百度/Google 等外部引擎里搜，点了搜索或按回车毫无反应。根因是页面里开弹窗的函数名就叫 `open`，它把浏览器自带的 `window.open` 顶掉了，搜索时拿着网址去当弹窗找、直接报错。改成用一个临时链接去打开结果页，外部搜索恢复正常。主题切换经真浏览器逐项核对本来就是好的。
 

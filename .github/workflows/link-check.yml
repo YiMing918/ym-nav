@@ -1,0 +1,48 @@
+name: link-check
+
+# 每周自动测活（周二 09:10 北京时间）：拉公开端配置逐条探活，
+# 有明确失效（404/410）就开 issue 留痕（同标题已有 open issue 不重复开）。
+# 只测公开链接（私密不下发）；绝不自动删链接，处置归站长。
+# 站点地址读仓库变量 NAV_SITE_URL，没配就跳过并在日志说明。
+on:
+  schedule:
+    - cron: '10 1 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: link-check-ym-nav
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: 自动测活（公开链接）
+        id: probe
+        env:
+          NAV_SITE_URL: ${{ vars.NAV_SITE_URL }}
+        run: |
+          set +e
+          node scripts/link-check.mjs > /tmp/link-check.md 2>&1
+          CODE=$?
+          cat /tmp/link-check.md
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          if [ "$CODE" = "1" ]; then echo "::error::测活本身失败（拉不到公开配置），见日志"; exit 1; fi
+      - name: 有失效链接就开 issue 留痕
+        if: steps.probe.outputs.code == '2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="自动测活：发现疑似失效链接"
+          EXIST=$(gh issue list --state open --search "$TITLE in:title" --json number --jq 'length')
+          if [ "$EXIST" != "0" ]; then echo "已有同名 open issue，不重复开。"; exit 0; fi
+          { echo "每周自动测活发现明确失效（404/410）的公开链接，请站长确认后在后台删除或换址（自动化不自动删收藏）。"; echo; cat /tmp/link-check.md; } > /tmp/issue.md
+          gh issue create --title "$TITLE" --body-file /tmp/issue.md

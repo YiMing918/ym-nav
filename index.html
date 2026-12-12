@@ -607,11 +607,16 @@ function badgeHtml(l) {
   if (l.badge === 'proxy') return `<span class="badge proxy">${T('挂梯', 'Proxy')}</span>`;
   return '';
 }
+// 图标地址只带主机根地址（v2.2.0 性能预算契约）：服务端图标本就按主机
+// 缓存（KV icon:<host> + 浏览器 7 天缓存），此前带完整网址时同主机不同
+// 路径是不同请求、缓存互不命中；只带 origin 后同主机多链接共用一个
+// 请求。保留原协议与主机名（含 www），与服务端配置主机名单口径一致。
+function iconOrigin(u) { try { return new URL(u).origin + '/'; } catch { return ''; } }
 function iconHtml(l, sec) {
   const color = safeColor(l.color || sec.accent || '#6366f1');
   if (l.icon) return `<div class="ic" style="color:${esc(color)}"><i class="${esc(safeIcon(l.icon, 'fa-solid fa-link'))}"></i></div>`;
   const letter = esc((l.name || '?').trim().charAt(0) || '?');
-  return `<div class="ic" style="color:${esc(color)}"><img data-fav src="/api/icon?u=${encodeURIComponent(safeHref(l.url) === '#' ? '' : l.url)}" alt="" loading="lazy"><span class="letter" style="display:none">${letter}</span></div>`;
+  return `<div class="ic" style="color:${esc(color)}"><img data-fav src="/api/icon?u=${encodeURIComponent(safeHref(l.url) === '#' ? '' : iconOrigin(l.url))}" alt="" loading="lazy"><span class="letter" style="display:none">${letter}</span></div>`;
 }
 document.addEventListener('error', (e) => {
   const img = e.target;
