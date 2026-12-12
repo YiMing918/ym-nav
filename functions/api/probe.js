@@ -2,7 +2,11 @@
 // Body: { items: [{ id, url }] } (max 25 per call, client batches).
 // Returns { results: [{ id, status, code }] } with status:
 //   alive   — reachable (2xx/3xx, or 401/403 = site is up, just restricted)
-//   dead    — 404 / 410 (very likely gone)
+//   dead    — 404 / 410 (very likely gone), EXCEPT SPA-shell false 404s:
+//             some single-page-app servers answer client routes with
+//             HTTP 404 plus the full app shell (browser renders fine).
+//             Those downgrade to 'unknown' — see isSpaShell404 below,
+//             kept in sync with scripts/link-check.mjs (issue #6).
 //   unknown — timeout, network error, 5xx, blocked host (NOT proof of death)
 //
 // SSRF hardening: probing goes through safeFetch() (functions/_ssrf.js)
@@ -16,9 +20,30 @@
 // window, 15-min lock, 30 calls per window (30 x 25 = 750 URLs — far
 // above any hand-run liveness sweep, far below an abuse loop).
 import { json, isAuthed, sameOriginOk } from '../_auth.js';
-import { assertSafeUrl, safeFetch, rateLimited } from '../_ssrf.js';
+import { assertSafeUrl, safeFetch, rateLimited, readBodyLimited } from '../_ssrf.js';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
+
+// SPA-shell false-404 detector — copy of scripts/link-check.mjs
+// isSpaShell404; change both together (tests/link-check.test.mjs
+// covers both). True only for a full app shell: mount point +
+// external script + sane title + no error wording in visible text.
+export function isSpaShell404(status, contentType, text) {
+  if (status !== 404 && status !== 410) return false;
+  if (!/text\/html/i.test(contentType || '')) return false;
+  if (!text || text.length < 1024) return false;
+  if (!/id=["'](app|root|__next|__nuxt)["']/.test(text)) return false;
+  if (!/<script[^>]+src=["'][^"']+["']/i.test(text)) return false;
+  const title = (text.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || '';
+  if (!title.trim()) return false;
+  if (/404|410|not\s*found|页面不存在|找不到|已删除|gone/i.test(title)) return false;
+  const visible = text
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ');
+  if (/404|410|not\s*found|页面不存在|找不到页面|页面已删除|page\s+gone/i.test(visible)) return false;
+  return true;
+}
 
 async function probeOne(item) {
   let u;
@@ -34,11 +59,23 @@ async function probeOne(item) {
       method: 'GET',
       headers: { 'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,*/*' },
     }, { timeoutMs: 6000 });
-    try { if (r.body) await r.body.cancel(); } catch { /* ignore */ }
     const s = r.status;
+    if (s === 404 || s === 410) {
+      // Read the body (capped) to tell a real error page from an
+      // SPA shell served with a bogus 404 status (issue #6).
+      let text = '';
+      try {
+        const buf = await readBodyLimited(r, { maxBytes: 256 * 1024, timeoutMs: 6000 });
+        text = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+      } catch { /* unreadable/oversized body: keep the dead verdict */ }
+      if (isSpaShell404(s, r.headers.get('content-type'), text)) {
+        return { id: item.id, status: 'unknown', code: s };
+      }
+      return { id: item.id, status: 'dead', code: s };
+    }
+    try { if (r.body) await r.body.cancel(); } catch { /* ignore */ }
     if (s >= 200 && s < 400) return { id: item.id, status: 'alive', code: s };
     if (s === 401 || s === 403) return { id: item.id, status: 'alive', code: s };
-    if (s === 404 || s === 410) return { id: item.id, status: 'dead', code: s };
     return { id: item.id, status: 'unknown', code: s };
   } catch (e) {
     // SsrfError (a redirect hop was blocked / too many redirects) and

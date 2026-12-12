@@ -2,7 +2,7 @@
 
 一个为自己使用习惯写的个人网址导航站：界面清爽、后台顺手、数据完全归自己。基于 **Cloudflare Pages + Pages Functions + Workers KV** 构建，全部运行在免费额度内，无需服务器、无需数据库。
 
-![版本](https://img.shields.io/badge/版本-v2.2.0-blue) ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare&logoColor=white) ![Workers KV](https://img.shields.io/badge/Storage-Workers_KV-F38020) ![Pages Functions](https://img.shields.io/badge/Backend-Pages_Functions-orange) ![JavaScript](https://img.shields.io/badge/JavaScript-单文件前端-F7DF1E?logo=javascript&logoColor=black) ![Free](https://img.shields.io/badge/费用-免费额度-3fb950)
+![版本](https://img.shields.io/badge/版本-v2.2.1-blue) ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare&logoColor=white) ![Workers KV](https://img.shields.io/badge/Storage-Workers_KV-F38020) ![Pages Functions](https://img.shields.io/badge/Backend-Pages_Functions-orange) ![JavaScript](https://img.shields.io/badge/JavaScript-单文件前端-F7DF1E?logo=javascript&logoColor=black) ![Free](https://img.shields.io/badge/费用-免费额度-3fb950)
 
 **[下载最新版](https://github.com/YiMing918/ym-nav/releases/latest) · [视频教程](https://youtu.be/-af0mZWAH4w) · [在线演示](https://nav.ymblog.cc.cd)**
 
@@ -63,7 +63,7 @@
 | 网站图标自动抓取 | 没设图标的网站，服务端自动去对方站里取它自己的图标并缓存，取不到显示首字头像 |
 | 真后台（服务端鉴权） | 双击首页大标题进登录；密码以哈希存 KV，写数据接口一律校验会话 |
 | 隐私可见性 | 整个分类或单个链接可设「仅登录可见」，未登录时接口根本不下发这些数据 |
-| 一键测活 | 后台「工具」里一键检测全部收藏是否可达，结果分正常 / 疑似失效 / 无法判定；另有每周自动测活（Actions 定时测公开链接，失效开 issue 留痕，不自动删） |
+| 一键测活 | 后台「工具」里一键检测全部收藏是否可达，结果分正常 / 疑似失效 / 无法判定；另有每周自动测活（Actions 定时测公开链接，失效开 issue 留痕，不自动删；单页应用站的假 404 外壳自动识别、不误报） |
 | 性能预算契约 | 数据体积/图标请求数写成预算由 CI 守卫（`docs/PERFORMANCE.md`），超标不发布，防越加越慢 |
 | 数据导入导出 | JSON 整体备份恢复；CSV 导入导出；Edge / Chrome 书签 HTML 同步合并（只加新站、自动去重） |
 | 收藏小工具 | 书签小工具（bookmarklet）在任何网页一键收藏当前页；也支持 `/?add=网址` 快速收藏 |
@@ -1297,6 +1297,9 @@ KV 内部 key 一览：
 
 
 ## 📝 更新日志
+### v2.2.1 · 2026-12-12
+- **测活修 SPA 假 404 误报（issue #6）**：有些单页应用站服务端配置有误，客户端路由返回 HTTP 404 却带完整应用外壳、浏览器照常打开，只看状态码会误报失效。每周自动测活与后台一键测活同口径修复：404/410 时读正文（上限 256KB），是完整单页应用外壳（应用挂载点+外链脚本+正常标题、正文无错误页字样）降为「无法判定」并注明原因，不再开失效 issue；真错误页仍记疑似失效。新增 `tests/link-check.test.mjs` 双边覆盖（30 项）。
+
 ### v2.2.0 · 2026-12-12
 - **性能预算契约（借 CF-Navs 思路）**：新增 `scripts/perf-budget.mjs` + `docs/PERFORMANCE.md`，CI 每次必跑——按 60 分类/400 链接合成规模守管理端/公开端数据体积、gzip 体积、图标请求数与单文件前端体积，超预算 CI 红、promote 不发布。真实配置含私密数据不进仓，故用合成规模测算（口径与上调规矩写在 PERFORMANCE.md）。
 - **图标请求按主机去重**：图标地址只带主机根地址，同主机多链接共用一个请求与浏览器 7 天缓存（服务端本就按主机缓存）；现行公开端 289 条无图标链接去重为 259 个主机请求。图标缓存维持 HTTP+KV 双层，不叠 IndexedDB（理由见 PERFORMANCE.md）。
