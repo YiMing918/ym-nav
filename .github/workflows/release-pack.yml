@@ -68,6 +68,7 @@ jobs:
           done <<'PACKLIST'
           _headers
           functions/_auth.js
+          functions/_middleware.js
           functions/_ssrf.js
           functions/api/click.js
           functions/api/config.js

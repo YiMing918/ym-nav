@@ -12,9 +12,11 @@
 //
 // 路由语义与 functions 文件路由逐条对齐（三条都是实测口径）：
 //   1) 尾斜杠等价：/api/config/ 与 /api/config 一样进函数（匹配前去掉一个尾斜杠）；
-//   2) 只对精确的 (路径, 方法) 对分发，方法未命中一律落回静态层——与原版一致
-//      （如 GET /api/login 回首页、POST /api/icon 回静态层 405）；
-//   3) HEAD 不映射到 GET 处理函数（原版 HEAD /api/config 落静态层回首页）。
+//   2) 只对精确的 (路径, 方法) 对分发；已知接口方法未命中回 405 JSON、
+//      未知 /api/* 回 404 JSON（2026-12-13 修复 SPA 兜底假活：原先回
+//      200 首页 HTML 会骗过只看状态码的探活；functions 形态由
+//      functions/_middleware.js 同口径兜底）；
+//   3) HEAD 不映射到 GET 处理函数（HEAD 打 /api/* 同样回 JSON，不回首页）。
 // 静态与回退：未命中走 env.ASSETS.fetch；资产未命中且是 GET/HEAD 时，按 Pages
 // 在无 404.html 时的单页回退口径回 /index.html（原版线上即如此）。
 // _headers：高级模式下平台不再应用 _headers。原版口径是「_headers 只管静态
@@ -80,6 +82,13 @@ export default {
     if (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
     const route = ROUTES[path];
     const handler = route && route[request.method];
+    if (!handler && path.startsWith('/api/')) {
+      const status = route ? 405 : 404;
+      return new Response(JSON.stringify({ error: route ? 'method_not_allowed' : 'not_found' }), {
+        status,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+    }
     if (handler && (request.method === 'POST' || request.method === 'DELETE')) {
       const origin = request.headers.get('Origin');
       if (origin) {
