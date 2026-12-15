@@ -2,7 +2,7 @@
 
 一个为自己使用习惯写的个人网址导航站：界面清爽、后台顺手、数据完全归自己。基于 **Cloudflare Pages + Pages Functions + Workers KV** 构建，全部运行在免费额度内，无需服务器、无需数据库。
 
-![版本](https://img.shields.io/badge/版本-v2.2.1-blue) ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare&logoColor=white) ![Workers KV](https://img.shields.io/badge/Storage-Workers_KV-F38020) ![Pages Functions](https://img.shields.io/badge/Backend-Pages_Functions-orange) ![JavaScript](https://img.shields.io/badge/JavaScript-单文件前端-F7DF1E?logo=javascript&logoColor=black) ![Free](https://img.shields.io/badge/费用-免费额度-3fb950)
+![版本](https://img.shields.io/badge/版本-v2.2.2-blue) ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare&logoColor=white) ![Workers KV](https://img.shields.io/badge/Storage-Workers_KV-F38020) ![Pages Functions](https://img.shields.io/badge/Backend-Pages_Functions-orange) ![JavaScript](https://img.shields.io/badge/JavaScript-单文件前端-F7DF1E?logo=javascript&logoColor=black) ![Free](https://img.shields.io/badge/费用-免费额度-3fb950)
 
 **[下载最新版](https://github.com/YiMing918/ym-nav/releases/latest) · [视频教程](https://youtu.be/-af0mZWAH4w) · [在线演示](https://nav.ymblog.cc.cd)**
 
@@ -1305,6 +1305,13 @@ KV 内部 key 一览：
 
 
 ## 📝 更新日志
+### v2.2.2 · 2026-12-14
+- **接口不再假活**：打开不存在的接口、或用错打开方式时，现在会老老实实回 404 / 405，不再回一个 200 的首页骗过探活工具。真接口照常工作。
+- **说明书地址改成占位写法**：教程里统一写「你的项目名.pages.dev」，照着填自己的项目名就行，不再写具体项目地址。
+- **说明书顶部加了「直接用」区**，打开仓库就能先看到演示和用法说明。
+- **死链清理按测活结果来**：确认失效的才清，活着只是慢的保留观察，不误杀。
+- **依赖更新更省心**：自动更新先跑测试，过了才合并；没过会留单说明原因。
+
 ### v2.2.1 · 2026-12-12
 - **测活修 SPA 假 404 误报（issue #6）**：有些单页应用站服务端配置有误，客户端路由返回 HTTP 404 却带完整应用外壳、浏览器照常打开，只看状态码会误报失效。每周自动测活与后台一键测活同口径修复：404/410 时读正文（上限 256KB），是完整单页应用外壳（应用挂载点+外链脚本+正常标题、正文无错误页字样）降为「无法判定」并注明原因，不再开失效 issue；真错误页仍记疑似失效。新增 `tests/link-check.test.mjs` 双边覆盖（30 项）。
 
