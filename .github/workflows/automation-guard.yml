@@ -1,0 +1,217 @@
+name: automation-guard
+
+# 自动化守卫（补齐闭环，不改原有工作流的基本模式）：
+# 1) 失败自愈+留痕：监听本仓其它工作流完成事件。main 分支（或发版）运行首次失败时
+#    自动重跑失败的 job 一次（多为网络/平台抖动）；重跑仍失败才开 issue 留痕
+#    （同标题已有 open issue 只追加评论，不重复开）。之后同名工作流跑绿，自动关单。
+#    dependabot-automerge 不在此列：它自带失败开单+每日巡检重试，不重复管。
+#    PR 分支的失败不触发本守卫（PR 红灯本身就是提示，不刷 issue、不重跑部署类任务）。
+# 2) 定时巡检（每 6 小时）：查定时工作流最近一次成功是否太久以前（防 schedule 被
+#    GitHub 停用/静默停摆，红了没人看也算故障）；查 production 是否落后 main（promote 被取消/漏跑时自愈补推）；站点探活（地址读 Secret，不进仓）；
+#    有问题开/更新一条巡检 issue，全好自动关单。
+# 手动运行可选 dry_run（只打印判定、不写 issue）或 self_test（自检开/关单通道）。
+# 本文件不含任何站点地址：探活地址只读仓库已有的 Secret/变量，没配就跳过并在日志说明。
+
+on:
+  workflow_run:
+    workflows: [auto-upgrade, ci, link-check, promote, 部署包自动刷新]
+    types: [completed]
+  schedule:
+    - cron: '37 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '干跑：只打印巡检判定，不开/关 issue、不派发'
+        type: boolean
+        default: false
+      self_test:
+        description: '自检开/关单通道（fail=开自检单，ok=关自检单）'
+        type: choice
+        options: [none, fail, ok]
+        default: none
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+  checks: read
+
+concurrency:
+  group: automation-guard
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      # 定时工作流新鲜度门槛：<文件名>:<最近成功允许的最大间隔小时>
+      STALE_CHECKS: "link-check.yml:240 auto-upgrade.yml:240 dependabot-automerge.yml:72"
+      NAV_SITE_URL: ${{ secrets.NAV_SITE_URL }}
+
+    steps:
+      - name: 失败自愈与开/关单（workflow_run）
+        if: github.event_name == 'workflow_run'
+        env:
+          WF_NAME: ${{ github.event.workflow_run.name }}
+          WF_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          WF_EVENT: ${{ github.event.workflow_run.event }}
+          WF_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WF_RUN_ID: ${{ github.event.workflow_run.id }}
+          WF_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          WF_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          set -uo pipefail
+          # 只管 main 与发版运行；PR/其它分支的红灯不刷单
+          if [ "$WF_BRANCH" != "main" ] && [ "$WF_EVENT" != "release" ]; then
+            echo "跳过：$WF_NAME 分支=$WF_BRANCH 事件=$WF_EVENT（非 main/发版）"; exit 0
+          fi
+          TITLE="[automation-guard] $WF_NAME 运行失败"
+          find_open() {
+            gh issue list --repo "$GH_REPO" --state open --limit 100 --json number,title \
+              --jq ".[] | select(.title == \"$TITLE\") | .number"
+          }
+          case "$WF_CONCLUSION" in
+            success)
+              for N in $(find_open); do
+                gh issue close "$N" --repo "$GH_REPO" --comment "✅ $WF_NAME 已恢复成功（$WF_URL），自动关闭本单。"
+                echo "已关闭恢复单 #$N"
+              done
+              echo "$WF_NAME 成功，无需处理。"
+              ;;
+            failure|timed_out)
+              if [ "$WF_ATTEMPT" = "1" ]; then
+                echo "$WF_NAME 首次失败，先自动重跑失败的 job 一次（自愈），重跑仍失败再开单。"
+                if gh run rerun "$WF_RUN_ID" --repo "$GH_REPO" --failed; then
+                  echo "已派发重跑 run $WF_RUN_ID"; exit 0
+                fi
+                echo "::warning::重跑派发失败，改为直接开单留痕。"
+              fi
+              BODY="$WF_NAME 运行失败（第 $WF_ATTEMPT 次尝试，事件 $WF_EVENT，分支 $WF_BRANCH）。日志：$WF_URL 。守卫已自动重跑过一次仍失败（或重跑派发失败），请看日志处理；下次同名工作流跑绿后本单自动关闭。"
+              NUMS=$(find_open)
+              if [ -n "$NUMS" ]; then
+                for N in $NUMS; do gh issue comment "$N" --repo "$GH_REPO" --body "$BODY"; done
+                echo "已在已有单追加评论：$NUMS"
+              else
+                gh issue create --repo "$GH_REPO" --title "$TITLE" --body "$BODY"
+                echo "已开失败单：$TITLE"
+              fi
+              ;;
+            *)
+              echo "跳过：$WF_NAME 结论=$WF_CONCLUSION（cancelled/skipped 等不刷单，production 落后由定时巡检兜底）"
+              ;;
+          esac
+
+      - name: 定时巡检（新鲜度/production 落后自愈/站点探活）
+        if: github.event_name != 'workflow_run'
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          SELF_TEST: ${{ inputs.self_test }}
+        run: |
+          set -uo pipefail
+          TITLE="[automation-guard] 定时巡检发现问题"
+          PROBLEMS=""
+          add() { PROBLEMS="${PROBLEMS}- $1
+          "; echo "问题：$1"; }
+
+          if [ "${SELF_TEST:-none}" = "fail" ]; then add "自检单（手动 self_test=fail 触发，验证开单通道；用 self_test=ok 或等巡检全好自动关）"; fi
+
+          # 1) 定时工作流新鲜度：最近一次成功太久以前 = 可能停摆/被停用
+          NOW=$(date +%s)
+          for item in $STALE_CHECKS; do
+            F="${item%%:*}"; MAXH="${item##*:}"
+            LAST=$(gh run list --repo "$GH_REPO" --workflow "$F" --limit 30 \
+              --json conclusion,createdAt \
+              --jq '[.[] | select(.conclusion == "success")] | first | .createdAt // empty' 2>/dev/null || true)
+            if [ -z "$LAST" ]; then
+              add "$F 最近 30 次运行里没有成功记录（可能停摆或一直失败）"
+            else
+              AGEH=$(( (NOW - $(date -d "$LAST" +%s)) / 3600 ))
+              echo "$F 最近成功 $LAST（约 ${AGEH} 小时前，门槛 ${MAXH} 小时）"
+              if [ "$AGEH" -gt "$MAXH" ]; then
+                add "$F 已约 ${AGEH} 小时没有成功运行（门槛 ${MAXH} 小时），定时任务可能停摆或被 GitHub 停用"
+              fi
+            fi
+          done
+
+          # 2) production 落后 main 自愈：main 头提交已过 3 小时还没上 production，
+          #    ci 绿就补派 promote（它自己还会再把关），ci 没跑过就补派 ci，
+          #    ci 红则开单（代码问题不硬推，线上继续跑旧版）。
+          MAIN_SHA=$(gh api "repos/$GH_REPO/branches/main" --jq .commit.sha)
+          PROD_SHA=$(gh api "repos/$GH_REPO/branches/production" --jq .commit.sha 2>/dev/null || echo "")
+          if [ -z "$PROD_SHA" ]; then
+            add "production 分支不存在，promote 门控无法工作"
+          elif [ "$MAIN_SHA" = "$PROD_SHA" ]; then
+            echo "production 与 main 一致（$MAIN_SHA）。"
+          else
+            MAIN_DATE=$(gh api "repos/$GH_REPO/commits/$MAIN_SHA" --jq .commit.committer.date)
+            AGEH=$(( (NOW - $(date -d "$MAIN_DATE" +%s)) / 3600 ))
+            echo "production 落后 main：main=$MAIN_SHA（约 ${AGEH} 小时前）production=$PROD_SHA"
+            if [ "$AGEH" -lt 3 ]; then
+              echo "main 头提交还新（<3 小时），可能正在过门，本轮不干预。"
+            else
+              CONC=$(gh api "repos/$GH_REPO/commits/$MAIN_SHA/check-runs?per_page=100" \
+                --jq '[.check_runs[] | select(.name == "syntax")] | sort_by(.completed_at // "") | last | .conclusion // "none"')
+              echo "main 头提交 ci(syntax) 结论：$CONC"
+              case "$CONC" in
+                success)
+                  if [ "$DRY_RUN" = "true" ]; then echo "dry_run：本应补派 promote。";
+                  elif gh workflow run promote.yml --repo "$GH_REPO" --ref main; then
+                    echo "已补派 promote（自愈补推，promote 内还会再验 ci 绿灯）。"
+                  else add "production 落后 main 且补派 promote 失败，请手动 Run workflow promote"; fi
+                  ;;
+                none|"")
+                  if [ "$DRY_RUN" = "true" ]; then echo "dry_run：本应补派 ci。";
+                  elif gh workflow run ci.yml --repo "$GH_REPO" --ref main; then
+                    echo "main 头提交没跑过 ci，已补派 ci（绿后 promote 自动跟上）。"
+                  else add "production 落后 main 且补派 ci 失败，请手动 Run workflow ci"; fi
+                  ;;
+                *)
+                  add "production 落后 main 约 ${AGEH} 小时且 main 头提交 ci 结论为 $CONC（不硬推，线上仍是旧版），请修好 ci 后 promote 会自动跟上"
+                  ;;
+              esac
+            fi
+          fi
+
+          # 3) 站点探活：地址只读仓库 Secret NAV_SITE_URL（不进公开仓）；没配跳过并说明，
+          #    配了则重试 3 次，拉不到或 5xx 才记问题（4xx 可能是登录墙，不算故障）。
+          if [ -z "${NAV_SITE_URL:-}" ]; then
+            echo "未配置 Secret NAV_SITE_URL，跳过站点探活（配上后每 6 小时自动探活）。"
+          else
+            CODE=000
+            for i in 1 2 3; do
+              CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "${NAV_SITE_URL%/}/" || echo 000)
+              echo "探活第 $i 次：HTTP $CODE"
+              case "$CODE" in 2*|3*|4*) break;; esac
+              sleep 20
+            done
+            case "$CODE" in
+              2*|3*|4*) echo "站点探活正常（HTTP $CODE）。";;
+              *) add "站点探活失败（重试 3 次，最后 HTTP $CODE），请打开站点确认";;
+            esac
+          fi
+
+          # 开/更新/关巡检单
+          NUMS=$(gh issue list --repo "$GH_REPO" --state open --limit 100 --json number,title \
+            --jq ".[] | select(.title == \"$TITLE\") | .number")
+          if [ -n "$PROBLEMS" ]; then
+            printf '自动化守卫定时巡检发现问题：\n\n%s\n处理后等下一轮巡检全好，本单自动关闭；也可以手动 Run workflow 本守卫复查。\n' "$PROBLEMS" > /tmp/guard-issue.md
+            cat /tmp/guard-issue.md
+            if [ "$DRY_RUN" = "true" ]; then echo "dry_run：不开单。"; exit 0; fi
+            if [ -n "$NUMS" ]; then
+              for N in $NUMS; do gh issue comment "$N" --repo "$GH_REPO" --body-file /tmp/guard-issue.md; done
+              echo "已在已有巡检单追加：$NUMS"
+            else
+              gh issue create --repo "$GH_REPO" --title "$TITLE" --body-file /tmp/guard-issue.md
+              echo "已开巡检单。"
+            fi
+          else
+            echo "巡检全好。"
+            if [ "$DRY_RUN" = "true" ]; then echo "dry_run：不关单。"; exit 0; fi
+            for N in $NUMS; do
+              gh issue close "$N" --repo "$GH_REPO" --comment "✅ 自动化守卫巡检已恢复全好，自动关闭本单。"
+              echo "已关闭巡检单 #$N"
+            done
+          fi
