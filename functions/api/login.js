@@ -1,5 +1,5 @@
 // POST /api/login { username, password } -> sets HttpOnly session cookie
-import { json, getAdmin, kvMissing, sameOriginOk, verifyPassword, hashPassword, isLegacyHash, createSession, sessionCookie } from '../_auth.js';
+import { json, getAdmin, kvMissing, sameOriginOk, verifyPassword, hashPassword, timingSafeEq, isLegacyHash, createSession, sessionCookie } from '../_auth.js';
 import { makeFailLimiter } from '../_ssrf.js';
 
 // 登录失败限流：同来源 IP 15 分钟内失败 >=5 次锁定 15 分钟。
@@ -30,7 +30,7 @@ export async function onRequestPost({ request, env }) {
   // 【C-29 修复】用户名与口令分开验：用户名不对时也照样跑一遍口令
   // 哈希再判失败，避免「用户名错 → 立刻返回、用户名对 → 慢」的耗时
   // 差把真实用户名漏出去（旧版第一行命中就短路、不跑哈希）。
-  const userOk = !admin.username || username === admin.username;
+  const userOk = !admin.username || timingSafeEq(username, admin.username);
   const passOk = await verifyPassword(password, admin);
   if (!userOk || !passOk) return fail();
   // 旧版单轮 SHA-256 哈希在登录成功时顺手升级为 PBKDF2（盐不变，其余字段原样）
