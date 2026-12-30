@@ -49,7 +49,7 @@ jobs:
       - name: 准备 Node（跑测试与头表比对用）
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: 跑仓库测试（不过不打包）
         run: |
