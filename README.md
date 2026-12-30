@@ -2,7 +2,7 @@
 
 一个为自己使用习惯写的个人网址导航站：界面清爽、后台顺手、数据完全归自己。基于 **Cloudflare Pages + Pages Functions + Workers KV** 构建，全部运行在免费额度内，无需服务器、无需数据库。
 
-![版本](https://img.shields.io/badge/版本-v2.2.3-blue) ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare&logoColor=white) ![Workers KV](https://img.shields.io/badge/Storage-Workers_KV-F38020) ![Pages Functions](https://img.shields.io/badge/Backend-Pages_Functions-orange) ![JavaScript](https://img.shields.io/badge/JavaScript-单文件前端-F7DF1E?logo=javascript&logoColor=black) ![Free](https://img.shields.io/badge/费用-免费额度-3fb950)
+![版本](https://img.shields.io/badge/版本-v2.2.4-blue) ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare&logoColor=white) ![Workers KV](https://img.shields.io/badge/Storage-Workers_KV-F38020) ![Pages Functions](https://img.shields.io/badge/Backend-Pages_Functions-orange) ![JavaScript](https://img.shields.io/badge/JavaScript-单文件前端-F7DF1E?logo=javascript&logoColor=black) ![Free](https://img.shields.io/badge/费用-免费额度-3fb950)
 
 **[下载最新版](https://github.com/YiMing918/ym-nav/releases/latest) · [视频教程](https://youtu.be/-af0mZWAH4w) · [在线演示](https://nav.ymblog.cc.cd)**
 
@@ -156,11 +156,11 @@
 
 | 桌面端 · 浅色 | 桌面端 · 深色 |
 | --- | --- |
-| ![桌面浅色](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/preview-desktop.png) | ![桌面深色](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/preview-dark.png) |
+| ![桌面浅色](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/preview-desktop.png) | ![桌面深色](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/preview-dark.png) |
 
 | 移动端 | 点分类只看该类 | 长按卡片看描述 |
 | --- | --- | --- |
-| ![移动端](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/preview-mobile.png) | ![单分类视图](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/preview-single.png) | ![长按描述](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/preview-desc.png) |
+| ![移动端](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/preview-mobile.png) | ![单分类视图](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/preview-single.png) | ![长按描述](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/preview-desc.png) |
 
 ### 真实截图（演示站）
 
@@ -481,7 +481,7 @@
 3. 第一次用会让你授权：点 **连接 GitHub（Connect GitHub）**，跳到 GitHub 页面后点 **Authorize（授权）**，按提示选「只授权选中的仓库」或「所有仓库」都行（选前者就勾你的 `ym-nav`）。
 4. 回到 CF，在仓库列表里点你的 `ym-nav`，点 **开始设置（Begin setup）**。
 
-![连接 Git 选仓库](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/cf-connect-git.png)
+![连接 Git 选仓库](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/cf-connect-git.png)
 *连仓库的样子（真实截图）：授权 GitHub 后在列表里点你的仓库（图中 ①，以 ym-ip 为例），再点开始设置。*
 
 做到这里你应该看到：进入「设置构建和部署」页面，上面写着你的仓库名。
@@ -504,10 +504,10 @@
 
 照「通用操作 A」做完三步（建命名空间 → 绑到项目、变量名 `NAV_KV` → 重新部署一次）。
 
-![创建 KV 命名空间](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/cf-kv-create.png)
+![创建 KV 命名空间](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/cf-kv-create.png)
 *创建弹窗：① 名称框里填名字 ② 点「创建」；数据位置保持「标准」。*
 
-![NAV_KV 绑定](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/cf-nav-bind.png)
+![NAV_KV 绑定](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/cf-nav-bind.png)
 *绑好的样子（真实截图）：绑定表里一行 KV 命名空间，变量名正好是 NAV_KV（图中 ①）。*
 
 **第 5 步：（可选）绑自己的域名**
@@ -523,17 +523,17 @@
 <details>
 <summary>📸 图片教程（点开看图，6 步）（示意图，非真实后台截图；真实界面见上方步骤配图）</summary>
 
-![部署第1步](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-deploy-1.png)
+![部署第1步](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-deploy-1.png)
 
-![部署第2步](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-deploy-2.png)
+![部署第2步](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-deploy-2.png)
 
-![部署第3步](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-deploy-3.png)
+![部署第3步](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-deploy-3.png)
 
-![部署第4步](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-deploy-4.png)
+![部署第4步](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-deploy-4.png)
 
-![部署第5步](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-deploy-5.png)
+![部署第5步](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-deploy-5.png)
 
-![部署第6步](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-deploy-6.png)
+![部署第6步](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-deploy-6.png)
 
 </details>
 
@@ -848,15 +848,15 @@ Node.js 没装好或终端没重开：装完 Node 后把终端关掉重开，再
 <details>
 <summary>📸 升级图片教程（点开看图，5 步）（示意图，非真实后台截图）</summary>
 
-![升级第1步](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-upgrade-1.png)
+![升级第1步](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-upgrade-1.png)
 
-![升级第2步](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-upgrade-2.png)
+![升级第2步](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-upgrade-2.png)
 
-![升级第3步](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-upgrade-3.png)
+![升级第3步](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-upgrade-3.png)
 
-![升级第4步](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-upgrade-4.png)
+![升级第4步](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-upgrade-4.png)
 
-![升级第5步](https://gcore.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-upgrade-5.png)
+![升级第5步](https://cdn.jsdelivr.net/gh/YiMing918/ym-nav@main/docs/tut-upgrade-5.png)
 
 </details>
 

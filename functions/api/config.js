@@ -64,9 +64,12 @@ export async function onRequestGet({ request, env }) {
   const authed = await isAuthed(request, env);
   if (!authed) {
     config = { ...config, sections: config.sections.filter((s) => s && typeof s === 'object' && !s.private).map((s) => ({ ...s, links: (Array.isArray(s.links) ? s.links : []).filter((l) => l && typeof l === 'object' && !l.private) })) };
-    const fg = config.settings && config.settings.fallbackGeo;
-    if (fg && typeof fg.lat === 'number' && typeof fg.lon === 'number') {
-      config = { ...config, settings: { ...config.settings, fallbackGeo: { ...fg, lat: Math.round(fg.lat * 10) / 10, lon: Math.round(fg.lon * 10) / 10 } } };
+    // 隐私：兜底定位是站长自己的城市与坐标，未登录一律不下发（粗化到
+    // 0.1 度仍是城市级、且 city 字段原文在内）。访客天气走浏览器定位
+    // 与 IP 定位两步，拿不到就留空；登录后站长自己仍拿到完整设置。
+    if (config.settings && 'fallbackGeo' in config.settings) {
+      const { fallbackGeo, ...restSettings } = config.settings;
+      config = { ...config, settings: restSettings };
     }
     const visibleIds = new Set(config.sections.flatMap((s) => (s.links || []).map((l) => l.id)));
     clicks = Object.fromEntries(Object.entries(clicks).filter(([id]) => visibleIds.has(id)));
